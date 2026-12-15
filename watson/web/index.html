@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru" data-state="OFFLINE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0E0F16">
+<title>Ватсон</title>
+<script>if (matchMedia('(pointer: coarse) and (max-width: 820px)').matches && !location.search.includes('full')) location.replace('/m');</script>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230E0F16'/%3E%3Cpath d='M5 16h4l3-7 4 14 4-10 2 3h5' fill='none' stroke='%23FFB454' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Unbounded:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/vendor/xterm.css">
+<link rel="stylesheet" href="/static/app/app.css">
+<link rel="stylesheet" href="/static/app/home.css">
+<link rel="stylesheet" href="/static/app/notes.css">
+</head>
+<body>
+<div class="frame" id="frame">
+  <header class="strip">
+    <div class="name">Ватсон</div>
+    <div class="state" id="state"><i></i><span>Нет связи</span></div>
+    <div class="counts" id="counts"></div>
+    <nav class="desks" id="desks" aria-label="Столы"></nav>
+    <div class="grow"></div>
+    <time class="clock" id="clock"></time>
+    <button class="chip" id="phone" title="Открыть Ватсона с телефона">Телефон</button>
+    <button class="chip" id="find" title="Найти и сделать: Ctrl+K">Найти <kbd>Ctrl K</kbd></button>
+    <button class="chip stop" id="stop" title="Замолчать и бросить текущий ответ">Стоп</button>
+  </header>
+
+  <aside class="rail" id="rail" aria-label="Сессии"></aside>
+
+  <main class="stage" id="stage"></main>
+
+  <footer class="bar" id="bar">
+    <canvas class="voice" id="voice" width="440" height="72" aria-hidden="true"></canvas>
+    <div class="talk-hint" id="hint" aria-live="polite"></div>
+    <div class="said" id="said" aria-live="polite"></div>
+    <div class="answer" id="answer" hidden>
+      <button class="btn primary" id="yes">Подтверждаю</button>
+      <button class="btn" id="no">Нет</button>
+    </div>
+    <div class="talk" id="talk" hidden>
+      <button class="talk-wake" id="wake" type="button" role="switch" aria-pressed="false" data-phase="off"
+              title="Слушать имя «Ватсон» через микрофон этого устройства"><i aria-hidden="true"></i><span id="wakeText">Без рук</span></button>
+      <button class="talk-drop" id="drop" type="button">Отменить</button>
+      <button class="talk-mic" id="mic" type="button" title="Говорить: держи и говори или нажми, скажи и нажми ещё раз"
+              aria-label="Говорить: держи и говори или нажми, скажи и нажми ещё раз"><span></span></button>
+    </div>
+    <input class="tell" id="tell" type="text" placeholder="Напиши Ватсону вместо голоса" aria-label="Напиши Ватсону">
+  </footer>
+</div>
+<div class="edge" aria-hidden="true"></div>
+<div class="palette" id="pairing" hidden>
+  <div class="sheet pairing" role="dialog" aria-label="Ватсон на телефоне">
+    <h2>Ватсон на телефоне</h2>
+    <div id="pairBody"></div>
+  </div>
+</div>
+<div class="palette" id="palette" hidden>
+  <div class="sheet" role="dialog" aria-label="Найти и сделать">
+    <input id="paletteInput" type="text" placeholder="Сессия, стол, панель — или фраза для Ватсона" aria-label="Что найти или сделать">
+    <div class="results" id="paletteList" role="listbox"></div>
+  </div>
+</div>
+<script src="/static/vendor/dockview.min.js"></script>
+<script src="/static/vendor/xterm.js"></script>
+<script src="/static/vendor/xterm-addon-fit.js"></script>
+<script src="/static/app/render.js"></script>
+<script src="/static/app/link.js"></script>
+<script src="/static/vendor/tiptap.js"></script>
+<script src="/static/app/home.js"></script>
+<script src="/static/app/notes.js"></script>
+<script src="/static/app/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+# Настройки Ватсона. Скопируй в config.toml и поправь под себя: cp config.example.toml config.toml
+# Все ключи и значения по умолчанию — в watson/config.py. Неизвестный ключ — ошибка при запуске.
+
+# ---- голос ---------------------------------------------------------------------------------------
+wake_word = "ватсон"          # слово активации, оно же имя ассистента
+tts_voice = "aidar"           # голос Silero: aidar | baya | kseniya | xenia | eugene
+tts_rate = "120%"
+tts_pitch = "low"
+tts_preset = "warm"           # plain | warm
+follow_up_always = true       # после ответа 8 с можно говорить без имени
+follow_up_s = 8.0
+# сигналы: wake (услышал имя), accepted (принял фразу), tick (ещё работает), notify (событие), error
+beeps = ["notify", "error"]
+echo_cancel = true            # эхоподавление PipeWire: ассистент не слышит сам себя
+# input_device = "pipewire"   # по умолчанию — системное устройство
+# stt_model = "large-v3-turbo"
+
+# ---- мозг (Claude Code) --------------------------------------------------------------------------
+brain_cwd = "~"               # где запускается Claude Code: оттуда его CLAUDE.md, память и MCP
+brain_model = ""              # "" — модель по умолчанию твоего Claude Code; можно "opus", "sonnet"
+brain_effort = ""             # "" — по умолчанию; "low" — быстрее отвечает
+
+# ---- экран ---------------------------------------------------------------------------------------
+ui = true                     # http://127.0.0.1:8765
+ui_port = 8765
+# адреса, по которым экран открывается снаружи (телефон). "auto" — имя машины в Tailscale.
+# Пустой список — только локально.
+ui_remote_hosts = []
+projects_root = "~/developing" # папка с проектами: подпапки становятся столами и словами для распознавания
+terminal = "gnome-terminal"
+log_dir = "logs"              # относительно папки проекта
+
+# ---- свои слова и проекты ------------------------------------------------------------------------
+# слова, которые Whisper должен ждать: названия твоих проектов, продуктов, жаргон
+stt_terms = ["MyProduct", "my-api"]
+
+# ---- браузер ассистента --------------------------------------------------------------------------
+# browser = true
+# browser_command = "chromium"   # любой Chromium-браузер не из Flatpak: chromium, google-chrome, yandex-browser
+# browser_profile = "~/.local/share/watson/browser"
+# сайты, где клики и ввод не требуют подтверждения (деньги, удаление и выход — всё равно спрашиваются)
+# browser_trusted_hosts = ["example.com"]
+
+# ---- Телеграм (личный аккаунт, не бот) -----------------------------------------------------------
+# вход: uv run python -m watson.telegram login (api_id/api_hash с my.telegram.org вводишь сам)
+telegram = false
+
+# столы для папок проектов: "имя папки" (или "префикс*") = "название стола"
+[projects]
+"my_company_repos" = "Работа"
+"side-project*" = "Пет-проект"

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Голос Джарвиса — настройка</title>
+<style>
+  :root { --bg:#14161a; --panel:#1d2026; --line:#2c3038; --text:#e6e8ec; --dim:#8b919c; --accent:#5ec2b7; --warn:#e0a458; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 20px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; font-weight: 600; }
+  p.lead { color: var(--dim); margin: 0 0 20px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 14px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); margin: 0 0 12px; font-weight: 600; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .row:last-child { margin-bottom: 0; }
+  .label { width: 92px; color: var(--dim); flex: none; }
+  button { font: inherit; color: var(--text); background: #262a32; border: 1px solid var(--line); border-radius: 7px; padding: 7px 13px; cursor: pointer; }
+  button:hover { border-color: #444a56; }
+  button.on { background: var(--accent); border-color: var(--accent); color: #0c1413; font-weight: 600; }
+  button.big { padding: 11px 22px; font-size: 16px; }
+  button.bypass.on { background: var(--warn); border-color: var(--warn); }
+  .bands { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .band { text-align: center; }
+  .band input[type=range] { writing-mode: vertical-lr; direction: rtl; height: 170px; width: 28px; accent-color: var(--accent); }
+  .band .hz { color: var(--dim); font-size: 12px; margin-top: 4px; }
+  .band .db { font-variant-numeric: tabular-nums; font-size: 13px; height: 20px; }
+  .knob { display: grid; grid-template-columns: 150px 1fr 64px; gap: 12px; align-items: center; margin-bottom: 8px; }
+  .knob input { width: 100%; accent-color: var(--accent); }
+  .knob .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--dim); }
+  .hint { color: var(--dim); font-size: 13px; margin-top: 8px; }
+  textarea { width: 100%; height: 150px; background: #101216; color: var(--text); border: 1px solid var(--line); border-radius: 7px; padding: 10px; font: 13px/1.4 ui-monospace, monospace; resize: vertical; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } .label { width: 100%; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Голос Джарвиса</h1>
+  <p class="lead">Крути на слух. Когда понравится — нажми «Скопировать настройки» и пришли их в чат.</p>
+
+  <section>
+    <div class="row">
+      <button id="play" class="big">▶ Играть</button>
+      <button id="loop" class="on">Повтор</button>
+      <button id="bypass" class="bypass">Без обработки (сравнить)</button>
+    </div>
+    <div class="row"><span class="label">Фраза</span><span id="phrases"></span></div>
+    <div class="row" id="voiceRow"><span class="label">Голос</span><span id="voices"></span></div>
+  </section>
+
+  <section>
+    <h2>Темп и высота — делает сама модель</h2>
+    <div class="row"><span class="label">Темп</span><span id="rates"></span></div>
+    <div class="row"><span class="label">Высота</span><span id="pitches"></span></div>
+    <div class="hint">От них зависит интонация. Всё, что ниже, меняет только окраску звука.</div>
+  </section>
+
+  <div class="cols">
+    <section>
+      <h2>Эквалайзер</h2>
+      <div class="bands" id="bands"></div>
+      <div class="row" style="margin-top:12px"><span class="label">Заготовки</span><span id="presets"></span></div>
+    </section>
+    <section>
+      <h2>Плотность и объём</h2>
+      <div id="knobs"></div>
+      <div class="hint">Компрессор выравнивает громкость и делает голос плотнее. Комната добавляет лёгкое эхо помещения.</div>
+    </section>
+  </div>
+
+  <section>
+    <h2>Настройки</h2>
+    <div class="row"><button id="copy">Скопировать настройки</button><span id="copied" class="hint" style="margin:0"></span></div>
+    <textarea id="out" readonly></textarea>
+  </section>
+</main>
+
+<script>
+const DATA = /*DATA*/null;
+
+const BANDS = [
+  { key: "low",      type: "lowshelf",  hz: 120,  name: "Низ" },
+  { key: "lowmid",   type: "peaking",   hz: 300,  name: "Гул" },
+  { key: "mid",      type: "peaking",   hz: 900,  name: "Середина" },
+  { key: "presence", type: "peaking",   hz: 2800, name: "Разборчивость" },
+  { key: "sibil",    type: "peaking",   hz: 6000, name: "Шипящие" },
+  { key: "air",      type: "highshelf", hz: 10000, name: "Воздух" },
+];
+const KNOBS = [
+  { key: "highpass",  name: "Срез низа, Гц",       min: 20,  max: 250, step: 5,   def: 20,  fmt: v => v + " Гц" },
+  { key: "comp",      name: "Компрессор",          min: 0,   max: 100, step: 5,   def: 0,   fmt: v => v + "%" },
+  { key: "drive",     name: "Насыщение",           min: 0,   max: 100, step: 5,   def: 0,   fmt: v => v + "%" },
+  { key: "roomMix",   name: "Комната, доля",       min: 0,   max: 40,  step: 1,   def: 0,   fmt: v => v + "%" },
+  { key: "roomSize",  name: "Комната, размер",     min: 20,  max: 400, step: 10,  def: 120, fmt: v => v + " мс" },
+  { key: "volume",    name: "Громкость",           min: 20,  max: 150, step: 5,   def: 100, fmt: v => v + "%" },
+];
+const PRESETS = {
+  "Ровно":   { eq: [0, 0, 0, 0, 0, 0],      knobs: { highpass: 20, comp: 0,  drive: 0,  roomMix: 0,  roomSize: 120 } },
+  "Тепло":   { eq: [4, 1, 0, -3, -2, 1],    knobs: { highpass: 60, comp: 40, drive: 10, roomMix: 0,  roomSize: 120 } },
+  "Джарвис": { eq: [3, -2, 0, 2, -1, 3],    knobs: { highpass: 70, comp: 55, drive: 10, roomMix: 10, roomSize: 140 } },
+  "Диктор":  { eq: [5, -3, -1, 3, 0, 2],    knobs: { highpass: 80, comp: 75, drive: 20, roomMix: 0,  roomSize: 120 } },
+  "Рация":   { eq: [-12, 0, 6, 6, -6, -12], knobs: { highpass: 250, comp: 80, drive: 60, roomMix: 0, roomSize: 120 } },
+};
+
+const state = {
+  voice: DATA.voices[0],
+  rate: DATA.rates.includes("110%") ? "110%" : DATA.rates[0],
+  pitch: DATA.pitches.includes("low") ? "low" : DATA.pitches[0],
+  phrase: DATA.phrases[0],
+  eq: BANDS.map(() => 0),
+  knobs: Object.fromEntries(KNOBS.map(k => [k.key, k.def])),
+  loop: true, bypass: false, playing: false,
+};
+
+let ctx = null, nodes = null, source = null;
+const buffers = new Map();
+
+function b64ToArrayBuffer(b64) {
+  const bin = atob(b64), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+
+async function getBuffer() {
+  const key = [state.voice, state.rate, state.pitch, state.phrase].join("|");
+  if (!buffers.has(key)) buffers.set(key, await ctx.decodeAudioData(b64ToArrayBuffer(DATA.clips[key])));
+  return buffers.get(key);
+}
+
+function impulse(ms) {
+  const n = Math.max(1, Math.floor(ctx.sampleRate * ms * 3 / 1000));
+  const buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+  const tau = ctx.sampleRate * ms / 1000 / 3, skip = Math.floor(ctx.sampleRate * 0.004);
+  let seed = 1;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 1073741823.5 - 1; };
+  for (let i = 0; i < n; i++) d[i] = i < skip ? 0 : rnd() * Math.exp(-i / tau);
+  return buf;
+}
+
+function driveCurve(amount) {
+  const n = 1024, curve = new Float32Array(n), k = 1 + amount / 100 * 5;
+  for (let i = 0; i < n; i++) { const x = i * 2 / (n - 1) - 1; curve[i] = Math.tanh(k * x) / Math.tanh(k); }
+  return curve;
+}
+
+function build() {
+  ctx = new AudioContext();
+  const input = ctx.createGain();
+  const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.Q.value = 0.707;
+  const filters = BANDS.map(b => { const f = ctx.createBiquadFilter(); f.type = b.type; f.frequency.value = b.hz; f.Q.value = 1.0; return f; });
+  const comp = ctx.createDynamicsCompressor();
+  const makeup = ctx.createGain();
+  const shaper = ctx.createWaveShaper(); shaper.oversample = "2x";
+  const dry = ctx.createGain(), wet = ctx.createGain(), conv = ctx.createConvolver();
+  const out = ctx.createGain(), direct = ctx.createGain();
+  let chain = input;
+  for (const n of [hp, ...filters, comp, makeup, shaper]) { chain.connect(n); chain = n; }
+  chain.connect(dry); chain.connect(conv); conv.connect(wet);
+  dry.connect(out); wet.connect(out);
+  input.connect(direct);
+  out.connect(ctx.destination); direct.connect(ctx.destination);
+  nodes = { input, hp, filters, comp, makeup, shaper, dry, wet, conv, out, direct, roomMs: null };
+  apply();
+}
+
+function apply() {
+  if (!nodes) return;
+  const k = state.knobs, t = ctx.currentTime;
+  nodes.hp.frequency.setTargetAtTime(k.highpass, t, 0.02);
+  nodes.filters.forEach((f, i) => f.gain.setTargetAtTime(state.eq[i], t, 0.02));
+  const c = k.comp / 100;
+  nodes.comp.threshold.value = -6 - 30 * c;
+  nodes.comp.ratio.value = 1 + 7 * c;
+  nodes.comp.knee.value = 12; nodes.comp.attack.value = 0.005; nodes.comp.release.value = 0.12;
+  nodes.makeup.gain.setTargetAtTime(Math.pow(10, (10 * c) / 20), t, 0.02);
+  nodes.shaper.curve = k.drive > 0 ? driveCurve(k.drive) : null;
+  if (nodes.roomMs !== k.roomSize) { nodes.conv.buffer = impulse(k.roomSize); nodes.roomMs = k.roomSize; }
+  const mix = k.roomMix / 100;
+  nodes.dry.gain.setTargetAtTime(1 - mix, t, 0.02);
+  nodes.wet.gain.setTargetAtTime(mix * 2.5, t, 0.02);
+  const vol = k.volume / 100;
+  nodes.out.gain.setTargetAtTime(state.bypass ? 0 : vol, t, 0.01);
+  nodes.direct.gain.setTargetAtTime(state.bypass ? vol : 0, t, 0.01);
+}
+
+function stop() {
+  if (source) { source.onended = null; try { source.stop(); } catch (e) {} source = null; }
+  state.playing = false; render();
+}
+
+async function play() {
+  if (!ctx) build();
+  await ctx.resume();
+  stop();
+  const src = ctx.createBufferSource();
+  src.buffer = await getBuffer();
+  src.loop = state.loop;
+  src.connect(nodes.input);
+  src.onended = () => { if (source === src) { source = null; state.playing = false; render(); } };
+  src.start();
+  source = src; state.playing = true; render();
+}
+
+function settings() {
+  const eq = {};
+  BANDS.forEach((b, i) => { eq[b.key] = { type: b.type, hz: b.hz, db: state.eq[i] }; });
+  return { voice: state.voice, rate: state.rate, pitch: state.pitch, eq, ...state.knobs };
+}
+
+function chips(id, values, field, restart) {
+  const el = document.getElementById(id);
+  el.innerHTML = "";
+  for (const v of values) {
+    const b = document.createElement("button");
+    b.textContent = v; b.className = state[field] === v ? "on" : "";
+    b.onclick = () => { state[field] = v; render(); if (restart && state.playing) play(); };
+    el.appendChild(b); el.appendChild(document.createTextNode(" "));
+  }
+}
+
+function render() {
+  chips("phrases", DATA.phrases, "phrase", true);
+  chips("voices", DATA.voices, "voice", true);
+  chips("rates", DATA.rates, "rate", true);
+  chips("pitches", DATA.pitches, "pitch", true);
+  document.getElementById("voiceRow").style.display = DATA.voices.length > 1 ? "" : "none";
+  document.getElementById("play").textContent = state.playing ? "■ Стоп" : "▶ Играть";
+  document.getElementById("loop").className = state.loop ? "on" : "";
+  document.getElementById("bypass").className = "bypass" + (state.bypass ? " on" : "");
+  BANDS.forEach((b, i) => {
+    document.getElementById("eq" + i).value = state.eq[i];
+    document.getElementById("db" + i).textContent = (state.eq[i] > 0 ? "+" : "") + state.eq[i] + " дБ";
+  });
+  KNOBS.forEach(k => {
+    document.getElementById("kn_" + k.key).value = state.knobs[k.key];
+    document.getElementById("kv_" + k.key).textContent = k.fmt(state.knobs[k.key]);
+  });
+  document.getElementById("out").value = JSON.stringify(settings(), null, 2);
+}
+
+function init() {
+  const bands = document.getElementById("bands");
+  BANDS.forEach((b, i) => {
+    const d = document.createElement("div"); d.className = "band";
+    d.innerHTML = `<div class="db" id="db${i}"></div><input type="range" id="eq${i}" min="-12" max="12" step="1" value="0"><div>${b.name}</div><div class="hz">${b.hz >= 1000 ? b.hz / 1000 + " кГц" : b.hz + " Гц"}</div>`;
+    bands.appendChild(d);
+    d.querySelector("input").oninput = e => { state.eq[i] = +e.target.value; apply(); render(); };
+    d.querySelector("input").ondblclick = () => { state.eq[i] = 0; apply(); render(); };
+  });
+  const knobs = document.getElementById("knobs");
+  KNOBS.forEach(k => {
+    const d = document.createElement("div"); d.className = "knob";
+    d.innerHTML = `<span>${k.name}</span><input type="range" id="kn_${k.key}" min="${k.min}" max="${k.max}" step="${k.step}"><span class="v" id="kv_${k.key}"></span>`;
+    knobs.appendChild(d);
+    d.querySelector("input").oninput = e => { state.knobs[k.key] = +e.target.value; apply(); render(); };
+  });
+  const presets = document.getElementById("presets");
+  for (const [name, p] of Object.entries(PRESETS)) {
+    const b = document.createElement("button"); b.textContent = name;
+    b.onclick = () => { state.eq = [...p.eq]; Object.assign(state.knobs, p.knobs); apply(); render(); };
+    presets.appendChild(b); presets.appendChild(document.createTextNode(" "));
+  }
+  document.getElementById("play").onclick = () => state.playing ? stop() : play();
+  document.getElementById("loop").onclick = () => { state.loop = !state.loop; if (source) source.loop = state.loop; render(); };
+  document.getElementById("bypass").onclick = () => { state.bypass = !state.bypass; apply(); render(); };
+  document.getElementById("copy").onclick = async () => {
+    const text = document.getElementById("out").value;
+    try { await navigator.clipboard.writeText(text); }
+    catch (e) { const t = document.getElementById("out"); t.select(); document.execCommand("copy"); }
+    document.getElementById("copied").textContent = "Скопировано — вставь в чат";
+    setTimeout(() => document.getElementById("copied").textContent = "", 2500);
+  };
+  render();
+}
+init();
+</script>
+</body>
+</html>

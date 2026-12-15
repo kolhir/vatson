@@ -1,0 +1,11 @@
+{
+  "name": "watson-tiptap",
+  "private": true,
+  "description": "Builds watson/web/vendor/tiptap.js: the notes editor, bundled so the page loads nothing from a CDN",
+  "scripts": { "build": "esbuild entry.js --bundle --minify --format=iife --global-name=Tiptap --outfile=../../watson/web/vendor/tiptap.js" },
+  "devDependencies": {
+    "@tiptap/core": "3.35.2", "@tiptap/pm": "3.35.2", "@tiptap/starter-kit": "3.35.2", "@tiptap/extension-list": "3.35.2",
+    "@tiptap/extension-table": "3.35.2", "@tiptap/extension-image": "3.35.2", "@tiptap/extensions": "3.35.2",
+    "esbuild": "0.25.0"
+  }
+}

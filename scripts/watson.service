@@ -1,0 +1,29 @@
+# Ватсон под присмотром сторожа. Установка (один раз). Пути ниже считают, что проект лежит в ~/watson —
+# если он в другом месте, поправь WorkingDirectory и ExecStart.
+#
+#   1. остановить Ватсона, запущенного руками (Ctrl+C в его терминале);
+#   2. mkdir -p ~/.config/systemd/user && cp scripts/watson.service ~/.config/systemd/user/
+#   3. systemctl --user daemon-reload && systemctl --user enable --now watson
+#
+# Дальше: systemctl --user status|restart|stop watson, журнал сторожа — ~/.local/state/watson/watchdog.log,
+# что Ватсон напечатал перед падением — ~/.local/state/watson/child.log.
+[Unit]
+Description=Ватсон, голосовой ассистент (со сторожем)
+After=graphical-session.target pipewire.service pipewire-pulse.service
+PartOf=graphical-session.target
+
+[Service]
+WorkingDirectory=%h/watson
+# Окружение (прокси, PATH к claude/node) берём из ~/.bashrc, как в обычном терминале.
+ExecStart=/bin/bash -c 'source "$HOME/.bashrc"; exec "$HOME/watson/.venv/bin/python" scripts/watchdog.py'
+# node нужен браузеру Ватсона (playwright-mcp). Если node стоит через nvm — добавь его bin в PATH.
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=PYTHONUNBUFFERED=1
+Restart=always
+RestartSec=3
+# Останавливаем только сторожа, а он — самого Ватсона. Модели, терминалы с сессиями и браузер переживают перезапуск.
+KillMode=process
+TimeoutStopSec=30
+
+[Install]
+WantedBy=graphical-session.target

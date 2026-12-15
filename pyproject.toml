@@ -1,0 +1,49 @@
+[project]
+name = "watson"
+description = "Голосовой ассистент поверх Claude Code: голос, экран, сессии, политика разрешений"
+license = "MIT"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "claude-agent-sdk>=0.2.190",
+    "cmudict>=1.1.3",
+    "cryptography>=42",
+    "faster-whisper>=1.2.1",
+    "mcp>=2.3",
+    "num2words>=0.5.14",
+    "numpy>=2.4.6",
+    "nvidia-cublas-cu12>=12.9.3.13",
+    "nvidia-cudnn-cu12>=9,<10",
+    "onnxruntime>=1.32.0",
+    "pillow>=13.0.0",
+    "pillow-heif>=1.9.0",
+    "scipy>=1.17.1",
+    "silero>=0.5.5",
+    "silero-stress>=1.5",
+    "starlette>=1.10.0",
+    "telethon>=1.40,<2",
+    "torch>=2.15.0",
+    "uvicorn>=0.56.0",
+    "vosk>=0.3.45",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
